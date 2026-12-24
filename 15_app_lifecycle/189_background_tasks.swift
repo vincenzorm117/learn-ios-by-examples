@@ -40,20 +40,46 @@ public struct Lesson: View {
 
     func countInTheBackground() async {
         running = true
-        // Tell the system this work matters. The handler runs if the time runs
-        // out first (about 30 seconds): stop quickly, then end the task.
-        let id = UIApplication.shared.beginBackgroundTask(withName: "Counting") {
-            print("out of time")
+        // The counting runs in its own Task, so it can be stopped from outside.
+        let counting = Task {
+            for _ in 1...20 {
+                try await Task.sleep(for: .seconds(1))
+                counted += 1
+                let state = UIApplication.shared.applicationState == .background ? "background" : "foreground"
+                print("count \(counted), in the \(state)")
+            }
         }
-        for _ in 1...20 {
-            try? await Task.sleep(for: .seconds(1))
-            counted += 1
-            let state = UIApplication.shared.applicationState == .background ? "background" : "foreground"
-            print("count \(counted), in the \(state)")
+        // Tell the system this work matters. If the time runs out first (about
+        // 30 seconds), the handler stops the work and ends the task.
+        let time = BackgroundTime()
+        time.begin("Counting") {
+            print("out of time: stopping")
+            counting.cancel()
         }
-        // Always end it, or the system may stop the app for good.
-        UIApplication.shared.endBackgroundTask(id)
+        _ = await counting.result
+        // Always end it, finished or not, or the system may stop the app for good.
+        time.end()
         running = false
+    }
+}
+
+// The identifier has to be ended exactly once: by the expiration handler if
+// time runs out, or by the normal path otherwise. A small class holds it so
+// both places can see it.
+@MainActor final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func begin(_ name: String, onExpire: @escaping @MainActor @Sendable () -> Void) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [self] in
+            onExpire()
+            end() // must happen before the handler returns
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 

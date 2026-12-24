@@ -4,7 +4,8 @@
 // The macro makes every stored property report reads and changes. SwiftUI
 // notes which properties each body reads, and runs that body again only when
 // one of those changes. Hold the model in `@State` so it lives as long as the
-// view does. In UIKit you would post notifications or use delegates instead.
+// view does. Before iOS 26, UIKit needed notifications or delegates for
+// this; lesson 162 shows UIKit's own observation tracking.
 //
 // Run: ./run 43
 

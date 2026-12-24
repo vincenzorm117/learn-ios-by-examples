@@ -71,7 +71,8 @@ public final class Lesson: UIViewController, UITableViewDataSource {
         content.text = "Row \(indexPath.row + 1)"
         cell.contentConfiguration = content
         // Set it for every row, both ways: a reused cell may still have the
-        // checkmark from the row it showed before.
+        // checkmark from the row it showed before. (prepareForReuse above also
+        // clears it, so this lesson is protected twice.)
         cell.accessoryType = indexPath.row % 10 == 0 ? .checkmark : .none
 
         statusLabel.text = "\(rowCount) rows, \(CountingCell.made) cells made"
@@ -80,4 +81,5 @@ public final class Lesson: UIViewController, UITableViewDataSource {
 }
 
 // TRY IT: scroll quickly to the bottom. How many cells were made in all?
-// Then remove the `: .none` branch (use an if) and look for wrong checkmarks.
+// Then remove the `: .none` branch (use an if) AND the `accessoryType = .none`
+// line in prepareForReuse, scroll again, and look for wrong checkmarks.

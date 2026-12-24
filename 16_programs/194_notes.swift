@@ -33,6 +33,9 @@ public struct Lesson: View {
 
     // One container for the lesson, stored in its own file.
     @State private var container: ModelContainer = {
+        // Application Support may not exist yet on a fresh device.
+        try? FileManager.default.createDirectory(at: .applicationSupportDirectory,
+                                                 withIntermediateDirectories: true)
         let url = URL.applicationSupportDirectory.appending(path: "194_notes.store")
         let configuration = ModelConfiguration(url: url)
         do {

@@ -90,14 +90,20 @@ public final class Lesson: UIViewController {
             stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
         ])
 
-        // A loop that ticks while running. It, too, only changes the model.
+        model.isRunning = true // start straight away, so there is something to see
+    }
+
+    // A loop that ticks while running. It, too, only changes the model. It
+    // starts each time the screen appears and stops when it goes away, so
+    // coming back to the screen starts it again.
+    public override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
         ticker = Task { [model] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 if model.isRunning && model.tenths < model.goal { model.tenths += 1 }
             }
         }
-        model.isRunning = true // start straight away, so there is something to see
     }
 
     // Called before the next layout pass, and again whenever an observable
@@ -128,4 +134,5 @@ public final class Lesson: UIViewController {
 // by hand with setNeedsUpdateProperties().
 
 // TRY IT: make the bar turn orange after five seconds by setting
-// fill.backgroundColor in layoutSubviews from the model.
+// fill.backgroundColor in updateProperties from the model. (Colour is
+// content, so it belongs there, not in layoutSubviews.)

@@ -16,10 +16,13 @@ struct Quote: Identifiable {
     let author: String
 }
 
-// Stands in for a web service. Not on the main actor: its work, the slow
-// part, runs elsewhere. (Lesson 115 makes this a protocol with a real
-// URLSession version.)
+// Stands in for a web service. `@concurrent` says the method always runs
+// off the main actor, whoever calls it. Without it, where a plain async
+// method runs depends on build settings: a new Xcode app is main-actor by
+// default and runs nonisolated async methods on the caller's actor.
+// (Lesson 115 makes this a protocol with a real URLSession version.)
 struct QuoteService {
+    @concurrent
     func fetchQuotes() async throws -> [Quote] {
         try await Task.sleep(for: .seconds(1.5)) // pretend network time
         return [

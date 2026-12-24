@@ -11,8 +11,8 @@
 import SwiftUI
 import UIKit
 
-// Shared state. Both UIKit and SwiftUI read it; SwiftUI redraws by itself
-// when it changes.
+// Shared state. Both sides change it, SwiftUI reads it, and SwiftUI redraws
+// by itself when it changes.
 @MainActor
 @Observable
 final class Counter {

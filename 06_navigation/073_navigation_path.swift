@@ -15,6 +15,7 @@ public struct Lesson: View {
 
     // An array path: every screen shows a color name.
     @State private var colors: [String] = []
+    @State private var showingMixed = false
 
     public var body: some View {
         NavigationStack(path: $colors) {
@@ -30,9 +31,7 @@ public struct Lesson: View {
                         .monospaced()
                 }
                 Section {
-                    NavigationLink("Try NavigationPath") {
-                        MixedPathScreen()
-                    }
+                    Button("Try NavigationPath") { showingMixed = true }
                 }
             }
             .navigationTitle("Path")
@@ -40,6 +39,9 @@ public struct Lesson: View {
                 ColorScreen(name: name, path: colors)
             }
         }
+        // A sheet, not a push: the mixed screen has a NavigationStack of its
+        // own, and a stack must never be pushed inside another stack.
+        .sheet(isPresented: $showingMixed) { MixedPathScreen() }
     }
 }
 
@@ -64,9 +66,8 @@ struct MixedPathScreen: View {
     @State private var path = NavigationPath()
 
     var body: some View {
-        // A NavigationStack of its own, so this screen has its own path. Real
-        // apps have one stack per column or tab, never one inside another;
-        // this is only here to keep the lesson in one place.
+        // A NavigationStack of its own, so this sheet has its own path. A
+        // sheet is a fresh place to start one; a pushed screen is not.
         NavigationStack(path: $path) {
             List {
                 Text("\(path.count) screens on the path")

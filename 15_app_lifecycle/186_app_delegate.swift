@@ -32,7 +32,8 @@ final class LessonAppDelegate: NSObject, UIApplicationDelegate {
     var launchedAt: Date?
     var pushToken: String?
 
-    // The first code of yours that runs, before any view appears.
+    // Runs at launch, before any view appears. (Only the App's init and
+    // willFinishLaunchingWithOptions run earlier.)
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil

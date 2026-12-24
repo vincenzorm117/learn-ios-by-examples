@@ -39,6 +39,9 @@ public final class Lesson: UIViewController {
     // 2. UIKit needs the view. Override loadView only to supply a different
     // root view; most controllers leave it alone and use viewDidLoad.
     public override func loadView() {
+        // Apple's rule: a custom loadView builds the view itself and does not
+        // call super. This one calls super only so it can log the step and
+        // still get UIKit's plain view.
         super.loadView()
         log("loadView")
     }

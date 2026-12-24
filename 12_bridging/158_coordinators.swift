@@ -59,7 +59,9 @@ struct LimitedTextField: UIViewRepresentable {
             return current.replacingCharacters(in: range, with: string).count <= parent.limit
         }
 
-        // Told after each edit: write back to SwiftUI through the binding.
+        // Told after each edit, and also when only the cursor moves; the `if`
+        // skips those. Write back to SwiftUI through the binding. (Another
+        // way: addTarget for .editingChanged, which fires only on edits.)
         func textFieldDidChangeSelection(_ textField: UITextField) {
             let newText = textField.text ?? ""
             if parent.text != newText {
