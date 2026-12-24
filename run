@@ -1,0 +1,64 @@
+#!/bin/sh
+# Open a lesson in the iOS Simulator: ./run 29
+# With no number, the host app opens on its list of every lesson: ./run
+#
+# The first run builds every lesson, which takes a few minutes. The lesson's
+# print() output appears here, in the terminal; press Control-C to stop
+# watching it (the app keeps running in the Simulator).
+#
+# Settings, as environment variables:
+#   LESSON_DEVICE="iPhone Air" ./run 29    which simulator (default iPhone 17)
+#   LESSON_SNAPSHOT=shot.png ./run 29      save a screenshot after a few
+#                                          seconds, print the output so far,
+#                                          then quit the lesson
+#   LESSON_WAIT=5                          seconds to wait before that
+#                                          screenshot (default 3)
+cd "$(dirname "$0")" || exit 1
+
+case "$1" in
+    '') number=0 ;;
+    *[!0-9]*) echo "usage: ./run [lesson number]" >&2; exit 2 ;;
+    *)
+        # Strip leading zeros so that 47 and 047 both work.
+        number=$(printf '%s' "$1" | sed 's/^0*//')
+        number=${number:-0}
+        prefix=$(printf '%03d' "$number")
+        set -- [0-9][0-9]_*/"$prefix"_*.swift
+        [ -e "$1" ] || { echo "no lesson $prefix" >&2; exit 2; }
+        ;;
+esac
+
+device=${LESSON_DEVICE:-iPhone 17}
+bundle=dev.learn-ios-by-examples.LessonsHost
+app=App/build/Build/Products/Debug-iphonesimulator/LessonsHost.app
+
+xcodebuild -quiet -project App/LessonsHost.xcodeproj -scheme LessonsHost \
+    -destination "platform=iOS Simulator,name=$device" \
+    -derivedDataPath App/build build 2>&1 | grep -v -e appintentsmetadataprocessor -e IDERunDestination
+[ -d "$app" ] || exit 1
+
+xcrun simctl boot "$device" 2>/dev/null
+if [ -z "$LESSON_SNAPSHOT" ]; then
+    # Bring the Simulator's window to the front, so you can see the lesson.
+    open -b com.apple.iphonesimulator 2>/dev/null ||
+        echo "note: open the Simulator app (in Xcode: Open Developer Tool > Simulator) to see the lesson" >&2
+fi
+xcrun simctl install "$device" "$app" || exit 1
+xcrun simctl terminate "$device" "$bundle" 2>/dev/null
+
+if [ -n "$LESSON_SNAPSHOT" ]; then
+    # The Simulator can't write to this Mac's temporary folders, so the
+    # lesson's output goes to a log in your Caches folder.
+    logs="$HOME/Library/Caches/learn-ios-by-examples"
+    mkdir -p "$logs"
+    log="$logs/output-$(printf '%s' "$device" | tr -c 'A-Za-z0-9-' '_').log"
+    rm -f "$log"
+    xcrun simctl launch --stdout="$log" --stderr="$log" "$device" "$bundle" -lesson "$number" >/dev/null || exit 1
+    sleep "${LESSON_WAIT:-3}"
+    xcrun simctl io "$device" screenshot "$LESSON_SNAPSHOT" >/dev/null 2>&1
+    cat "$log" 2>/dev/null
+    xcrun simctl terminate "$device" "$bundle" 2>/dev/null
+    exit 0
+fi
+
+exec xcrun simctl launch --console-pty "$device" "$bundle" -lesson "$number"

@@ -1,0 +1,8 @@
+/.build
+/.swiftpm
+/Package.resolved
+.DS_Store
+/snapshots
+/App/build
+*.xcuserstate
+xcuserdata/

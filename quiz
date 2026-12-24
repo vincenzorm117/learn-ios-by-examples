@@ -1,0 +1,38 @@
+#!/bin/sh
+# Check your answers to a quiz: ./quiz 5
+# Check a single challenge, showing everything it prints: ./quiz 5 3
+#
+# A quiz is a small command-line program built for the iOS Simulator and run
+# inside it, so it can use UIKit. LESSON_DEVICE chooses the simulator.
+cd "$(dirname "$0")" || exit 1
+
+usage() {
+    echo "usage: ./quiz <quiz number> [challenge number]" >&2
+    exit 2
+}
+
+case "$1" in
+    ''|*[!0-9]*) usage ;;
+esac
+case "$2" in
+    *[!0-9]*) usage ;;
+esac
+
+# Strip leading zeros so that 5 and 05 both work.
+number=$(printf '%s' "$1" | sed 's/^0*//')
+prefix=$(printf '%02d' "${number:-0}")
+shift
+
+set -- "$prefix"_*/quiz.swift "$@"
+[ -e "$1" ] || { echo "no quiz $prefix" >&2; exit 2; }
+name="quiz_$(dirname "$1")"
+shift
+
+device=${LESSON_DEVICE:-iPhone 17}
+xcodebuild -quiet -scheme "$name" -destination 'generic/platform=iOS Simulator' \
+    -derivedDataPath .build/xcode build 2>&1 | grep -v -e appintentsmetadataprocessor -e IDERunDestination
+program="$PWD/.build/xcode/Build/Products/Debug-iphonesimulator/$name"
+[ -x "$program" ] || exit 1
+
+xcrun simctl boot "$device" 2>/dev/null
+exec xcrun simctl spawn "$device" "$program" "$@"
